@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MarketPulse — Stock Analysis Dashboard</title>
+    <meta name="description" content="Search any stock ticker and get comprehensive statistical analysis with interactive charts, risk metrics, and automated insights.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <!-- Animated Background -->
+    <div class="bg-grid"></div>
+    <div class="bg-glow bg-glow-1"></div>
+    <div class="bg-glow bg-glow-2"></div>
+    <div class="bg-glow bg-glow-3"></div>
+
+    <!-- Header -->
+    <header class="header">
+        <div class="header-inner">
+            <div class="logo">
+                <div class="logo-icon">
+                    <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+                        <path d="M3 21L8 14L13 17L19 8L25 12" stroke="url(#grad)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+                        <defs><linearGradient id="grad" x1="3" y1="21" x2="25" y2="8"><stop stop-color="#6366f1"/><stop offset="1" stop-color="#06b6d4"/></linearGradient></defs>
+                    </svg>
+                </div>
+                <span class="logo-text">MarketPulse</span>
+            </div>
+            <p class="tagline">Quantitative Stock Analysis Dashboard</p>
+        </div>
+    </header>
+
+    <!-- Search Section -->
+    <section class="search-section">
+        <div class="search-container">
+            <h1 class="hero-title">Analyze any stock in seconds</h1>
+            <p class="hero-subtitle">Enter a ticker symbol to get comprehensive statistical analysis with interactive charts</p>
+            <form id="search-form" class="search-form">
+                <div class="search-input-group">
+                    <div class="search-icon">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path>
+                        </svg>
+                    </div>
+                    <input type="text" id="ticker-input" placeholder="Enter ticker (e.g. AAPL, RELIANCE, TCS)" autocomplete="off" spellcheck="false" required>
+                    <select id="exchange-select">
+                        <option value="">US</option>
+                        <option value=".NS">NSE 🇮🇳</option>
+                        <option value=".BO">BSE 🇮🇳</option>
+                        <option value=".L">LSE 🇬🇧</option>
+                    </select>
+                    <select id="period-select">
+                        <option value="1y">1 Year</option>
+                        <option value="2y" selected>2 Years</option>
+                        <option value="5y">5 Years</option>
+                        <option value="10y">10 Years</option>
+                    </select>
+                    <button type="submit" id="analyze-btn">
+                        <span class="btn-text">Analyze</span>
+                        <svg class="btn-arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="m5 12h14m-7-7 7 7-7 7"/>
+                        </svg>
+                    </button>
+                </div>
+            </form>
+            <div class="quick-picks">
+                <span class="quick-label">🇺🇸 US:</span>
+                <button class="quick-btn" data-ticker="AAPL" data-exchange="">AAPL</button>
+                <button class="quick-btn" data-ticker="TSLA" data-exchange="">TSLA</button>
+                <button class="quick-btn" data-ticker="MSFT" data-exchange="">MSFT</button>
+                <button class="quick-btn" data-ticker="GOOGL" data-exchange="">GOOGL</button>
+                <button class="quick-btn" data-ticker="NVDA" data-exchange="">NVDA</button>
+            </div>
+            <div class="quick-picks">
+                <span class="quick-label">🇮🇳 India:</span>
+                <button class="quick-btn" data-ticker="RELIANCE" data-exchange=".NS">RELIANCE</button>
+                <button class="quick-btn" data-ticker="TCS" data-exchange=".NS">TCS</button>
+                <button class="quick-btn" data-ticker="INFY" data-exchange=".NS">INFY</button>
+                <button class="quick-btn" data-ticker="HDFCBANK" data-exchange=".NS">HDFC Bank</button>
+                <button class="quick-btn" data-ticker="WIPRO" data-exchange=".NS">WIPRO</button>
+                <button class="quick-btn" data-ticker="ITC" data-exchange=".NS">ITC</button>
+                <button class="quick-btn" data-ticker="TATAMOTORS" data-exchange=".NS">TATA Motors</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- Loading indicator -->
+    <section id="loading-section" class="loading-section hidden">
+        <div class="loader-container">
+            <div class="loader-ring">
+                <div class="loader-ring-inner"></div>
+            </div>
+            <p class="loader-text">Crunching numbers for <span id="loading-ticker"></span>...</p>
+            <div class="loader-steps">
+                <div class="loader-step active" id="step-fetch">Fetching market data</div>
+                <div class="loader-step" id="step-calc">Computing statistics</div>
+                <div class="loader-step" id="step-risk">Analyzing risk metrics</div>
+                <div class="loader-step" id="step-chart">Generating charts</div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Error message -->
+    <section id="error-section" class="error-section hidden">
+        <div class="error-card">
+            <div class="error-icon">
+                <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="10"></circle><path d="m15 9-6 6m0-6 6 6"></path>
+                </svg>
+            </div>
+            <p id="error-message" class="error-text"></p>
+            <button id="error-dismiss" class="error-btn">Try Again</button>
+        </div>
+    </section>
+
+    <!-- Results Dashboard -->
+    <section id="results-section" class="results-section hidden">
+        <!-- Stock Header -->
+        <div class="stock-header">
+            <div class="stock-header-left">
+                <h2 id="stock-name" class="stock-name"></h2>
+                <span id="stock-ticker-badge" class="ticker-badge"></span>
+                <span id="stock-sector" class="sector-badge"></span>
+            </div>
+            <div class="stock-header-right">
+                <div class="price-display">
+                    <span class="price-label">Current Price</span>
+                    <span id="stock-price" class="price-value"></span>
+                </div>
+                <div class="date-range">
+                    <span id="date-range-text" class="date-text"></span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Key Metrics Grid -->
+        <div class="metrics-grid">
+            <div class="metric-card metric-card-highlight" id="mc-annual-return">
+                <div class="metric-icon green">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m22 7-8.5 8.5-5-5L2 17"/><path d="M16 7h6v6"/></svg>
+                </div>
+                <div class="metric-info">
+                    <span class="metric-label">Annual Return</span>
+                    <span class="metric-value" id="val-annual-return">—</span>
+                </div>
+            </div>
+            <div class="metric-card" id="mc-annual-vol">
+                <div class="metric-icon purple">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12c0 0 2-4 5-4s3 8 6 8 5-4 5-4"/><line x1="2" y1="12" x2="22" y2="12" stroke-dasharray="2 2" opacity="0.3"/></svg>
+                </div>
+                <div class="metric-info">
+                    <span class="metric-label">Annual Volatility</span>
+                    <span class="metric-value" id="val-annual-vol">—</span>
+                </div>
+            </div>
+            <div class="metric-card" id="mc-sharpe">
+                <div class="metric-icon blue">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 12h8m-4-4v8"/></svg>
+                </div>
+                <div class="metric-info">
+                    <span class="metric-label">Sharpe Ratio</span>
+                    <span class="metric-value" id="val-sharpe">—</span>
+                    <span class="metric-badge" id="badge-sharpe"></span>
+                </div>
+            </div>
+            <div class="metric-card" id="mc-sortino">
+                <div class="metric-icon teal">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z"/><path d="m9 12 2 2 4-4"/></svg>
+                </div>
+                <div class="metric-info">
+                    <span class="metric-label">Sortino Ratio</span>
+                    <span class="metric-value" id="val-sortino">—</span>
+                    <span class="metric-badge" id="badge-sortino"></span>
+                </div>
+            </div>
+            <div class="metric-card" id="mc-max-dd">
+                <div class="metric-icon red">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m22 17-8.5-8.5-5 5L2 7"/><path d="M16 17h6v-6"/></svg>
+                </div>
+                <div class="metric-info">
+                    <span class="metric-label">Max Drawdown</span>
+                    <span class="metric-value" id="val-max-dd">—</span>
+                </div>
+            </div>
+            <div class="metric-card" id="mc-var95">
+                <div class="metric-icon orange">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                </div>
+                <div class="metric-info">
+                    <span class="metric-label">VaR (95%)</span>
+                    <span class="metric-value" id="val-var95">—</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Stats Summary Row -->
+        <div class="stats-bar">
+            <div class="stat-item">
+                <span class="stat-num" id="val-trading-days">—</span>
+                <span class="stat-label">Trading Days</span>
+            </div>
+            <div class="stat-divider"></div>
+            <div class="stat-item">
+                <span class="stat-num positive" id="val-positive-days">—</span>
+                <span class="stat-label">Positive Days</span>
+            </div>
+            <div class="stat-divider"></div>
+            <div class="stat-item">
+                <span class="stat-num negative" id="val-negative-days">—</span>
+                <span class="stat-label">Negative Days</span>
+            </div>
+            <div class="stat-divider"></div>
+            <div class="stat-item">
+                <span class="stat-num" id="val-pct-positive">—</span>
+                <span class="stat-label">% Positive</span>
+            </div>
+            <div class="stat-divider"></div>
+            <div class="stat-item">
+                <span class="stat-num" id="val-best-day">—</span>
+                <span class="stat-label">Best Day</span>
+            </div>
+            <div class="stat-divider"></div>
+            <div class="stat-item">
+                <span class="stat-num" id="val-worst-day">—</span>
+                <span class="stat-label">Worst Day</span>
+            </div>
+        </div>
+
+        <!-- Charts Grid -->
+        <div class="charts-grid">
+            <div class="chart-card">
+                <div id="chart-bollinger" class="chart-container"></div>
+            </div>
+            <div class="chart-card">
+                <div id="chart-cumulative" class="chart-container"></div>
+            </div>
+            <div class="chart-card">
+                <div id="chart-distribution" class="chart-container"></div>
+            </div>
+            <div class="chart-card">
+                <div id="chart-drawdown" class="chart-container"></div>
+            </div>
+            <div class="chart-card">
+                <div id="chart-rolling-vol" class="chart-container"></div>
+            </div>
+            <div class="chart-card">
+                <div id="chart-rolling-sharpe" class="chart-container"></div>
+            </div>
+        </div>
+
+        <!-- Detailed Risk Metrics Table -->
+        <div class="detail-section">
+            <h3 class="section-title">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+                Detailed Risk Metrics
+            </h3>
+            <div class="detail-grid">
+                <div class="detail-table-card">
+                    <h4 class="detail-card-title">Value at Risk (VaR)</h4>
+                    <table class="detail-table" id="var-table">
+                        <thead>
+                            <tr><th>Confidence</th><th>Historical</th><th>Parametric</th><th>Cornish-Fisher</th></tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+                <div class="detail-table-card">
+                    <h4 class="detail-card-title">Descriptive Statistics</h4>
+                    <table class="detail-table" id="desc-table">
+                        <thead>
+                            <tr><th>Metric</th><th>Value</th></tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+                <div class="detail-table-card">
+                    <h4 class="detail-card-title">Normality Tests</h4>
+                    <table class="detail-table" id="normality-table">
+                        <thead>
+                            <tr><th>Test</th><th>Statistic</th><th>P-Value</th><th>Normal?</th></tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                    <p class="table-note">P-value &lt; 0.05 → Reject normality (markets typically have fat tails)</p>
+                </div>
+                <div class="detail-table-card">
+                    <h4 class="detail-card-title">Drawdown Details</h4>
+                    <div class="dd-details" id="dd-details"></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <p>MarketPulse &mdash; Quantitative analysis powered by statistics. Data via Yahoo Finance.</p>
+    </footer>
+
+    <script src="/static/js/app.js"></script>
+</body>
+</html>
